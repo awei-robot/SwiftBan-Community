@@ -221,7 +221,24 @@ det_parse() {
         }
         return n
     }
+    # ISO 8601：yyyy-MM-ddTHH:mm:ss 且必须带时区（Z、±HHMM 或 ±HH:MM）。
+    # 不支持空格分隔或无时区写法，避免本地时间歧义。
+    function iso_timestamp(s, a,date,zone,wall,h,m,z) {
+        if(s!~/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:?[0-9]{2})$/) return -1
+        split(s,a,"T"); date=a[1]
+        zone=substr(s,20)
+        split(date,a,/-/)
+        if(a[1]+0<1970 || a[2]+0<1 || a[2]+0>12) return -1
+        wall=mktime(a[1] " " a[2] " " a[3] " " substr(s,12,2) " " substr(s,15,2) " " substr(s,18,2) " 0")
+        if(wall<0 || strftime("%Y-%m-%dT%H:%M:%S",wall)!=substr(s,1,19)) return -1
+        if(zone=="Z") return wall
+        z=zone; gsub(/:/,"",z)
+        h=substr(z,2,2)+0; m=substr(z,4,2)+0
+        if(h>23 || m>59) return -1
+        return wall-(substr(zone,1,1)=="+" ? 1 : -1)*(h*3600+m*60)
+    }
     function timestamp(s, a,n,date,zone,wall,h,m) {
+        if(s ~ /^[0-9]{4}-/) return iso_timestamp(s)
         n=split(s,a," ")
         if(n!=2) return -1
         date=a[1]; zone=a[2]

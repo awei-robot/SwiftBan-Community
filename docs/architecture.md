@@ -70,7 +70,7 @@ Docker 端口映射流量路径：`PREROUTING(DNAT) → FORWARD → 容器`，�
 
 ### 4.4 时区处理
 
-日志可以使用 UTC 或其他明确的 `±HHMM` 偏移。解析器在 `TZ=UTC` 下构造墙上时间并减去日志偏移，严格校验日期，保留 `now - WINDOW <= epoch <= now`。未来时间拒绝，分钟分组使用 UTC epoch 分钟，与服务器本地时区无关。
+日志可以使用 UTC 或其他明确的偏移。时间戳支持 `dd/Mon/yyyy:HH:mm:ss ±HHMM` 和 ISO 8601 `yyyy-MM-ddTHH:mm:ss` 两种写法；ISO 8601 必须带显式时区（`Z`、`±HHMM` 或 `±HH:MM`），空格分隔或无时区的 ISO 写法按格式错误拒绝，避免本地时间歧义。解析器在 `TZ=UTC` 下构造墙上时间并减去日志偏移，严格校验日期，保留 `now - WINDOW <= epoch <= now`。未来时间拒绝，分钟分组使用 UTC epoch 分钟，与服务器本地时区无关。
 
 ### 4.5 统一解析与安全失败
 
