@@ -318,6 +318,43 @@ eq "$(total payload)" 0 "载荷匹配不跨字段拼接"
 source "$PROJECT_DIR/config/swiftban.conf"
 NOW_EPOCH="$old_now"
 
+echo "=== 默认恶意路径特征与排除项测试 ==="
+# 默认 EVIL_PATH 不应误伤正常下载与含 backup/dump 字样的业务路径。
+reset_logs
+record "$(npm /downloads/manual.zip)"
+record "$(npm /files/release.tar.gz)"
+record "$(npm /media/photo.7z)"
+record "$(npm /assets/backup-plan.pdf)"
+record "$(npm /js/dumpster.js)"
+record "$(npm /releases/app-1.0.zip)"
+process
+eq "$(total evilpath)" 0 "默认EVIL_PATH不误伤正常下载路径"
+# 备份命名归档与 SQL 导出仍然命中。
+reset_logs
+record "$(npm /backup.zip)"
+record "$(npm /db.sql)"
+record "$(npm /data.sql)"
+process
+eq "$(total evilpath)" 3 "默认EVIL_PATH仍命中备份归档与SQL导出"
+# EVIL_EXCLUDE 命中时豁免恶意路径计数，且不影响其他维度。
+evil_saved="$EVIL_PATH"
+# shellcheck disable=SC2034  # EVIL_PATH/EVIL_EXCLUDE 由 detector.sh 经环境读取。
+EVIL_EXCLUDE='^/downloads/'
+EVIL_PATH='\.zip'
+reset_logs
+record "$(npm /files/app.zip)"
+record "$(npm /downloads/app.zip)"
+record "$(npm /downloads/app.zip)"
+# 排除项只影响恶意路径维度，404 仍计入扫描探测。
+record "$(npm /downloads/missing.zip Mozilla/5.0 404)"
+process
+eq "$(total evilpath)" 1 "EVIL_EXCLUDE豁免命中的恶意路径"
+eq "$(total scan)" 1 "EVIL_EXCLUDE不豁免扫描维度"
+# shellcheck disable=SC2034
+EVIL_PATH="$evil_saved"
+# shellcheck disable=SC2034
+EVIL_EXCLUDE=''
+
 reset_logs
 LOG_DIR="$T/log files"
 mkdir -p "$LOG_DIR"

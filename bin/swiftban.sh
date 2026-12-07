@@ -54,6 +54,7 @@ load_config() {
     SAFE_PATH="${SAFE_PATH:-/TDT/}"
     GIT_SAFE="${GIT_SAFE:-git-upload-pack|git-receive-pack|info/refs}"
     EVIL_PATH="${EVIL_PATH:-wp-admin|wp-login|\.env|\.git|etc/passwd}"
+    EVIL_EXCLUDE="${EVIL_EXCLUDE:-}"
     EVIL_PAYLOAD="${EVIL_PAYLOAD:-union.*select|sleep\(|<script>|alert\(|\.\./|cmd=}"
     EVIL_UA="${EVIL_UA:-sqlmap|nikto|nmap|masscan|zgrab|python-requests}"
     LOGIN_PATH="${LOGIN_PATH:-login|signin|auth|token}"

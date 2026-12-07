@@ -127,8 +127,10 @@ det_check_config() {
         fi
         if (( value > 2147483647 )); then log_error "$name 超出支持范围"; return 1; fi
     done
-    for name in SAFE_PATH GIT_SAFE EVIL_PATH EVIL_PAYLOAD EVIL_UA LOGIN_PATH; do
+    for name in SAFE_PATH GIT_SAFE EVIL_PATH EVIL_EXCLUDE EVIL_PAYLOAD EVIL_UA LOGIN_PATH; do
         value="${!name}"
+        # EVIL_EXCLUDE 允许为空（不排除任何路径），其余正则必须非空。
+        if [[ "$name" == EVIL_EXCLUDE && -z "$value" ]]; then continue; fi
         if [[ -z "$value" ]] || ! SWIFTBAN_REGEX="$value" det_awk '
             BEGIN {matched=("" ~ ENVIRON["SWIFTBAN_REGEX"]);exit 0}
         ' >/dev/null 2>&1; then
@@ -506,7 +508,8 @@ det_detect_all() {
         : > "$wd/ip_$category.txt" || return 1
     done
     SWIFTBAN_WORKDIR="$wd" SAFE_PATH="$SAFE_PATH" GIT_SAFE="$GIT_SAFE" \
-    EVIL_PATH="$EVIL_PATH" EVIL_PAYLOAD="$EVIL_PAYLOAD" EVIL_UA="$EVIL_UA" \
+    EVIL_PATH="$EVIL_PATH" EVIL_EXCLUDE="${EVIL_EXCLUDE:-}" \
+    EVIL_PAYLOAD="$EVIL_PAYLOAD" EVIL_UA="$EVIL_UA" \
     LOGIN_PATH="$LOGIN_PATH" det_awk -F '\t' '
     function count(category,key) {counts[category SUBSEP key]++}
     {
@@ -520,7 +523,9 @@ det_detect_all() {
         git=(path ~ ENVIRON["GIT_SAFE"])
         if(status=="444") count("444",ip)
         if((status=="404" || status=="400") && path !~ ENVIRON["SAFE_PATH"]) count("scan",ip)
-        if(!git && lowpath ~ tolower(ENVIRON["EVIL_PATH"])) count("evilpath",ip)
+        # EVIL_EXCLUDE 命中时豁免恶意路径计数；为空时短路跳过额外匹配。
+        if(!git && lowpath ~ tolower(ENVIRON["EVIL_PATH"]) &&
+           (ENVIRON["EVIL_EXCLUDE"]=="" || lowpath !~ tolower(ENVIRON["EVIL_EXCLUDE"]))) count("evilpath",ip)
         payload=tolower(ENVIRON["EVIL_PAYLOAD"])
         if(!git && host!="git.43tc.cn" &&
            (tolower(uri) ~ payload || (ua!="__SWIFTBAN_NOT_LOGGED__" && tolower(ua) ~ payload) ||

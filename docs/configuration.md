@@ -109,12 +109,15 @@ IPv6 的压缩、展开和大小写写法按同一个地址处理，日志统计
 SAFE_PATH='/TDT/'       # 正常路径（404 不计入扫描）
 GIT_SAFE='git-upload-pack|git-receive-pack|info/refs'
 EVIL_PATH='...'         # 恶意路径正则
+EVIL_EXCLUDE=''         # 恶意路径通用排除（命中的路径不计入，空表示不排除）
 EVIL_PAYLOAD='...'      # 漏洞载荷正则
 EVIL_UA='...'           # 可疑 UA 正则
 LOGIN_PATH='login|signin|auth|token'
 ```
 
-**字段边界**：`EVIL_PATH`、`SAFE_PATH`、`LOGIN_PATH`、`GIT_SAFE` 只匹配 URI 路径，不包含查询参数。`EVIL_UA` 仅匹配 UA；空 UA 同时识别 `"-"` 和 `""`。`EVIL_PAYLOAD` 分别匹配完整 URI、UA、Referer，不跨字段拼接。保留日志转义文本，不额外进行 URL 解码。
+默认 `EVIL_PATH` 对归档和备份只命中备份命名（如 `backup.zip`、`db.sql`、`data.sql`）及 SQL 导出，通用下载扩展名（`.zip`、`.tar.gz`、`.rar`、`.7z`）不再默认命中，避免正常文件下载站达到阈值后进入封禁候选。如需覆盖其他扩展名，可自定义追加，并用 `EVIL_EXCLUDE` 豁免自身业务路径（例如文件下载目录）。
+
+**字段边界**：`EVIL_PATH`、`EVIL_EXCLUDE`、`SAFE_PATH`、`LOGIN_PATH`、`GIT_SAFE` 只匹配 URI 路径，不包含查询参数。`EVIL_EXCLUDE` 只影响恶意路径维度：命中即该请求不计入恶意路径统计，不影响扫描、载荷等其他规则。`EVIL_UA` 仅匹配 UA；空 UA 同时识别 `"-"` 和 `""`。`EVIL_PAYLOAD` 分别匹配完整 URI、UA、Referer，不跨字段拼接。保留日志转义文本，不额外进行 URL 解码。
 
 Git 路径排除只依赖路径；载荷规则原有的 `git.43tc.cn` 排除只接受 Host 精确匹配，不接受后缀域名或其他字段中的同名字符串。
 

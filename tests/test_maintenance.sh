@@ -111,10 +111,12 @@ for name in WINDOW LIMIT_444 LIMIT_SCAN LIMIT_EVILPATH LIMIT_PAYLOAD LIMIT_UA LI
     )
     check "拒绝非法数值: $name" eq "$?" 0
 done
-for name in SAFE_PATH GIT_SAFE EVIL_PATH EVIL_PAYLOAD EVIL_UA LOGIN_PATH; do
+for name in SAFE_PATH GIT_SAFE EVIL_PATH EVIL_EXCLUDE EVIL_PAYLOAD EVIL_UA LOGIN_PATH; do
     (printf -v "$name" '%s' '['; ! det_check_config >/dev/null)
     check "拒绝非法正则: $name" eq "$?" 0
 done
+(EVIL_EXCLUDE=''; det_check_config >/dev/null)
+check "允许空EVIL_EXCLUDE" eq "$?" 0
 (BAN_TTL=0; det_check_config >/dev/null)
 check "允许永久TTL" eq "$?" 0
 (
