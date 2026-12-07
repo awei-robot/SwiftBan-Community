@@ -529,6 +529,14 @@ det_detect_all() {
     EVIL_PAYLOAD="$EVIL_PAYLOAD" EVIL_UA="$EVIL_UA" \
     LOGIN_PATH="$LOGIN_PATH" det_awk -F '\t' '
     function count(category,key) {counts[category SUBSEP key]++}
+    BEGIN {
+        # 配置正则在每行不变，统一预转小写，避免逐行重复转换。
+        evilpath=tolower(ENVIRON["EVIL_PATH"])
+        evilpath_x=tolower(ENVIRON["EVIL_EXCLUDE"])
+        payload=tolower(ENVIRON["EVIL_PAYLOAD"])
+        evilua=tolower(ENVIRON["EVIL_UA"])
+        loginpath=tolower(ENVIRON["LOGIN_PATH"])
+    }
     {
         ip=$2; status=$3; host=$5; uri=$6; ua=$7; ref=$8
         path=uri; sub(/\?.*$/,"",path)
@@ -541,14 +549,13 @@ det_detect_all() {
         if(status=="444") count("444",ip)
         if((status=="404" || status=="400") && path !~ ENVIRON["SAFE_PATH"]) count("scan",ip)
         # EVIL_EXCLUDE 命中时豁免恶意路径计数；为空时短路跳过额外匹配。
-        if(!git && lowpath ~ tolower(ENVIRON["EVIL_PATH"]) &&
-           (ENVIRON["EVIL_EXCLUDE"]=="" || lowpath !~ tolower(ENVIRON["EVIL_EXCLUDE"]))) count("evilpath",ip)
-        payload=tolower(ENVIRON["EVIL_PAYLOAD"])
+        if(!git && lowpath ~ evilpath &&
+           (evilpath_x=="" || lowpath !~ evilpath_x)) count("evilpath",ip)
         if(!git && host!="git.43tc.cn" &&
            (tolower(uri) ~ payload || (ua!="__SWIFTBAN_NOT_LOGGED__" && tolower(ua) ~ payload) ||
             (ref!="__SWIFTBAN_NOT_LOGGED__" && tolower(ref) ~ payload))) count("payload",ip)
-        if(ua!="__SWIFTBAN_NOT_LOGGED__" && tolower(ua) ~ tolower(ENVIRON["EVIL_UA"])) count("ua",ip)
-        if((status=="401" || status=="403") && lowpath ~ tolower(ENVIRON["LOGIN_PATH"])) count("auth",ip)
+        if(ua!="__SWIFTBAN_NOT_LOGGED__" && tolower(ua) ~ evilua) count("ua",ip)
+        if((status=="401" || status=="403") && lowpath ~ loginpath) count("auth",ip)
         # 长度前缀避免域名、文件路径或 URI 中的分隔字符造成键碰撞。
         endpoint=length(host) ":" host uri
         count("api",ip " " endpoint)

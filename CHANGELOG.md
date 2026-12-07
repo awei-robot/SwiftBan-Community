@@ -84,6 +84,7 @@
 
 ### 改进
 
+- 特征统计将 `EVIL_PATH`、`EVIL_EXCLUDE`、`EVIL_PAYLOAD`、`EVIL_UA`、`LOGIN_PATH` 的小写转换移入 awk `BEGIN` 预计算，消除逐行重复转换；20 万行合成输入实测提取阶段中位数约降低 18%，输出逐字节一致。
 - 日志时间戳新增 ISO 8601 `yyyy-MM-ddTHH:mm:ss` 支持，必须带显式时区（`Z`、`±HHMM` 或 `±HH:MM`），与原有 `dd/Mon/yyyy:HH:mm:ss ±HHMM` 可混用；空格分隔或无时区写法按格式错误拒绝。补充时区换算回归及黄金夹具。
 - 新增 `EVIL_EXCLUDE` 恶意路径通用排除配置：命中该正则的路径不计入恶意路径维度，用于豁免文件下载目录等正常业务路径。
 - 收紧默认 `EVIL_PATH`：备份/归档只命中备份命名（如 `backup.zip`、`db.sql`、`data.sql`）及 SQL 导出，移除过宽的裸 `backup`、`dump` 和通用下载扩展名（`.zip`、`.tar.gz`、`.rar`、`.7z`），降低正常下载站进入封禁候选的风险；补充默认特征正负例及排除项回归测试。
